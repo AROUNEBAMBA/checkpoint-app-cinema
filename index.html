@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CinéCI — Films</title>
+  <style>
+    :root {
+      --bg: #0a0a0a; --surface: #141414; --card: #1c1c1c;
+      --text: #fff; --muted: #999; --accent: #e50914;
+      --border: #2a2a2a;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+    nav {
+      background: linear-gradient(to bottom, rgba(0,0,0,.9), transparent);
+      position: sticky; top:0; z-index:100;
+      padding: 1rem 2rem;
+      display: flex; align-items:center; justify-content:space-between;
+    }
+    .logo { color:var(--accent); font-size:1.6rem; font-weight:900; }
+    .search-wrap { display:flex; gap:.5rem; }
+    .search-wrap input {
+      background:#1c1c1c; border:1px solid #333; color:#fff;
+      padding:.5rem 1rem; border-radius:6px; font-size:.85rem; outline:none; width:200px;
+    }
+    .search-wrap input:focus { border-color:var(--accent); }
+    .search-wrap button { background:var(--accent); color:#fff; border:none; padding:.5rem 1rem; border-radius:6px; cursor:pointer; }
+    .hero {
+      background: linear-gradient(to right, rgba(0,0,0,.95) 40%, transparent),
+        url('https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=1400') center/cover;
+      padding: 5rem 2rem; min-height: 400px;
+      display: flex; align-items:center;
+    }
+    .hero-content { max-width: 500px; }
+    .hero-badge { background:var(--accent); color:#fff; font-size:.7rem; padding:.3rem .8rem; border-radius:3px; font-weight:700; }
+    .hero h1 { font-size:2.5rem; font-weight:900; margin:1rem 0 .8rem; line-height:1.1; }
+    .hero p { color:#ccc; font-size:.9rem; line-height:1.7; margin-bottom:1.5rem; }
+    .hero-btns { display:flex; gap:.8rem; flex-wrap:wrap; }
+    .btn-play { background:#fff; color:#000; border:none; padding:.7rem 1.8rem; border-radius:6px; font-weight:700; cursor:pointer; }
+    .btn-info { background:rgba(255,255,255,.2); color:#fff; border:none; padding:.7rem 1.8rem; border-radius:6px; font-weight:600; cursor:pointer; }
+    .btn-play:hover { background:#ddd; }
+    .btn-info:hover { background:rgba(255,255,255,.3); }
+    .section { padding: 2rem; }
+    .section-title { font-size:1.2rem; font-weight:700; margin-bottom:1.2rem; }
+    .filters { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1.5rem; }
+    .filter-btn { background:#1c1c1c; color:#999; border:1px solid #333; padding:.4rem 1rem; border-radius:999px; font-size:.8rem; cursor:pointer; transition:all .2s; }
+    .filter-btn.active, .filter-btn:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .movies-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px,1fr)); gap:1rem; }
+    .movie-card { background:var(--card); border-radius:8px; overflow:hidden; cursor:pointer; transition:transform .3s,box-shadow .3s; opacity:0; animation:fadeIn .5s ease forwards; }
+    .movie-card:hover { transform:scale(1.05); box-shadow:0 8px 30px rgba(0,0,0,.5); }
+    .movie-card:hover .card-overlay { opacity:1; }
+    .card-img-wrap { position:relative; height:240px; overflow:hidden; }
+    .card-img-wrap img { width:100%; height:100%; object-fit:cover; transition:transform .4s; }
+    .movie-card:hover .card-img-wrap img { transform:scale(1.08); }
+    .card-overlay { position:absolute; inset:0; background:rgba(0,0,0,.7); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.5rem; opacity:0; transition:opacity .3s; }
+    .play-icon { font-size:2.5rem; }
+    .btn-like { background:transparent; border:1px solid #fff; color:#fff; padding:.3rem .8rem; border-radius:999px; font-size:.75rem; cursor:pointer; }
+    .btn-like.liked { background:var(--accent); border-color:var(--accent); }
+    .card-info { padding:.8rem; }
+    .card-info h4 { font-size:.85rem; font-weight:600; margin-bottom:.3rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .card-meta { display:flex; justify-content:space-between; font-size:.75rem; color:var(--muted); }
+    .rating { color:#f5c518; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:200; display:none; align-items:center; justify-content:center; padding:1rem; }
+    .modal-overlay.open { display:flex; }
+    .modal { background:#1c1c1c; border-radius:12px; max-width:550px; width:100%; overflow:hidden; animation:fadeIn .3s ease; }
+    .modal img { width:100%; height:250px; object-fit:cover; }
+    .modal-body { padding:1.5rem; }
+    .modal-body h2 { font-size:1.4rem; margin-bottom:.5rem; }
+    .modal-body p { color:#aaa; font-size:.88rem; line-height:1.7; margin-bottom:1rem; }
+    .modal-tags { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem; }
+    .tag { background:#2a2a2a; color:#ccc; font-size:.72rem; padding:.3rem .8rem; border-radius:3px; }
+    .modal-close { background:var(--accent); color:#fff; border:none; padding:.7rem 2rem; border-radius:6px; cursor:pointer; font-weight:600; }
+    footer { text-align:center; padding:2rem; color:#555; font-size:.8rem; border-top:1px solid #1a1a1a; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(15px)} to{opacity:1;transform:translateY(0)} }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🎬 CinéCI</div>
+  <div class="search-wrap">
+    <input type="text" id="searchInput" placeholder="Rechercher un film..."/>
+    <button onclick="rechercherFilm()">🔍</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-content">
+    <span class="hero-badge">🔥 TENDANCE</span>
+    <h1>Inception</h1>
+    <p>Un voleur qui s'introduit dans les rêves des autres pour subtiliser des secrets se voit offrir une chance de rédemption.</p>
+    <div class="hero-btns">
+      <button class="btn-play">▶ Regarder</button>
+      <button class="btn-info">ℹ Plus d'infos</button>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="filters" id="filters">
+    <button class="filter-btn active" onclick="filtrer('tous', this)">Tous</button>
+    <button class="filter-btn" onclick="filtrer('action', this)">Action</button>
+    <button class="filter-btn" onclick="filtrer('drama', this)">Drame</button>
+    <button class="filter-btn" onclick="filtrer('scifi', this)">Sci-Fi</button>
+    <button class="filter-btn" onclick="filtrer('comedie', this)">Comédie</button>
+  </div>
+  <div class="section-title">🎥 Films Populaires</div>
+  <div class="movies-grid" id="moviesGrid"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="fermerModal(event)">
+  <div class="modal" id="modal">
+    <img id="modalImg" src="" alt=""/>
+    <div class="modal-body">
+      <h2 id="modalTitle"></h2>
+      <div class="modal-tags" id="modalTags"></div>
+      <p id="modalDesc"></p>
+      <button class="modal-close" onclick="fermerModalBtn()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<footer>© 2025 CinéCI — Tous droits réservés</footer>
+
+<script>
+  const films = [
+    { id:1, titre:"Inception", annee:2010, note:"8.8", genre:"scifi", img:"https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=400", desc:"Un voleur entre dans les rêves des autres pour voler des secrets.", tags:["Sci-Fi","Thriller","Action"] },
+    { id:2, titre:"Interstellar", annee:2014, note:"8.6", genre:"scifi", img:"https://images.unsplash.com/photo-1446776653964-20c1d3a81b06?w=400", desc:"Des astronautes voyagent à travers un trou de ver à la recherche d'une nouvelle maison.", tags:["Sci-Fi","Aventure","Drame"] },
+    { id:3, titre:"Le Parrain", annee:1972, note:"9.2", genre:"drama", img:"https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400", desc:"La saga d'une famille de la mafia américaine sur trois générations.", tags:["Crime","Drame"] },
+    { id:4, titre:"John Wick", annee:2014, note:"7.4", genre:"action", img:"https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?w=400", desc:"Un ancien tueur à gages sort de sa retraite pour venger la mort de son chien.", tags:["Action","Thriller"] },
+    { id:5, titre:"The Dark Knight", annee:2008, note:"9.0", genre:"action", img:"https://images.unsplash.com/photo-1518049362265-d5b2a6467637?w=400", desc:"Batman fait face au Joker qui plonge Gotham City dans l'anarchie.", tags:["Action","Crime","Drame"] },
+    { id:6, titre:"Parasite", annee:2019, note:"8.5", genre:"drama", img:"https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?w=400", desc:"Une famille pauvre s'infiltre dans la vie d'une famille riche.", tags:["Drame","Thriller"] },
+    { id:7, titre:"Les Gardiens", annee:2014, note:"8.0", genre:"action", img:"https://images.unsplash.com/photo-1635805737707-575885ab0820?w=400", desc:"Un groupe de super-héros s'unissent pour sauver l'univers.", tags:["Action","Sci-Fi","Comédie"] },
+    { id:8, titre:"Superbad", annee:2007, note:"7.6", genre:"comedie", img:"https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=400", desc:"Deux lycéens tentent de profiter de leur dernière soirée avant l'université.", tags:["Comédie"] },
+    { id:9, titre:"Avatar", annee:2009, note:"7.8", genre:"scifi", img:"https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400", desc:"Un marine paraplégique est envoyé sur Pandora où il tombe amoureux.", tags:["Sci-Fi","Action","Aventure"] },
+  ];
+
+  let filmsAffiches = [...films];
+  const aimes = {};
+
+  function afficherFilms(liste) {
+    const grid = document.getElementById('moviesGrid');
+    grid.innerHTML = '';
+    liste.forEach((film, i) => {
+      const card = document.createElement('div');
+      card.className = 'movie-card';
+      card.style.animationDelay = (i * 0.08) + 's';
+      card.innerHTML = `
+        <div class="card-img-wrap">
+          <img src="${film.img}" alt="${film.titre}" loading="lazy"/>
+          <div class="card-overlay">
+            <span class="play-icon">▶</span>
+            <button class="btn-like ${aimes[film.id] ? 'liked' : ''}" onclick="toggleAimer(event, ${film.id})">
+              ${aimes[film.id] ? '❤️ Aimé' : '🤍 Aimer'}
+            </button>
+          </div>
+        </div>
+        <div class="card-info">
+          <h4>${film.titre}</h4>
+          <div class="card-meta">
+            <span>${film.annee}</span>
+            <span class="rating">★ ${film.note}</span>
+          </div>
+        </div>`;
+      card.addEventListener('click', () => ouvrirModal(film));
+      grid.appendChild(card);
+    });
+  }
+
+  function filtrer(genre, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filmsAffiches = genre === 'tous' ? [...films] : films.filter(f => f.genre === genre);
+    afficherFilms(filmsAffiches);
+  }
+
+  function rechercherFilm() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    afficherFilms(films.filter(f => f.titre.toLowerCase().includes(q)));
+  }
+
+  document.getElementById('searchInput').addEventListener('keyup', e => {
+    if (e.key === 'Enter') rechercherFilm();
+  });
+
+  function toggleAimer(e, id) {
+    e.stopPropagation();
+    aimes[id] = !aimes[id];
+    afficherFilms(filmsAffiches);
+  }
+
+  function ouvrirModal(film) {
+    document.getElementById('modalImg').src = film.img;
+    document.getElementById('modalTitle').textContent = film.titre + ' (' + film.annee + ')';
+    document.getElementById('modalDesc').textContent = film.desc;
+    document.getElementById('modalTags').innerHTML = film.tags.map(t => `<span class="tag">${t}</span>`).join('');
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function fermerModal(e) {
+    if (e.target === document.getElementById('modalOverlay')) fermerModalBtn();
+  }
+
+  function fermerModalBtn() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  afficherFilms(films);
+</script>
+</body>
+</html>
